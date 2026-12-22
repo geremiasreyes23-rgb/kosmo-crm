@@ -6,6 +6,9 @@ import Anthropic from "@anthropic-ai/sdk";
 // scheduler) esperando la respuesta.
 export const claude = new Anthropic({ timeout: 60_000, maxRetries: 1 });
 
+/** Sin clave, el Asistente IA funciona en modo demo. */
+export const isDemo = () => !process.env.ANTHROPIC_API_KEY;
+
 /** Parámetros comunes a todas las llamadas. `fallbacks` reintenta con otro
  * modelo si los filtros de seguridad rechazan la petición. */
 export const CLAUDE_PARAMS = {

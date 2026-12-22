@@ -3,7 +3,13 @@
 Usa la API de Claude (`claude-opus-5-6`). Todo el código de IA está en `src/lib/ai/` y
 `src/app/(app)/ai/`.
 
-## Activarlo
+## Modo demo (gratis, sin clave)
+
+Sin `ANTHROPIC_API_KEY`, el módulo muestra "Modo demo" y solo ofrece mensajes preparados
+(`demoScript.ts`). Las peticiones de "Operar el CRM" sí leen el CRM y sí crean tareas reales. No
+se envía nada a ningún proveedor de IA. El seguimiento automático necesita la clave.
+
+## Activar la IA real
 
 1. Crear una clave en la consola de Claude y guardarla como `ANTHROPIC_API_KEY` en
    `.env.local` (local) o en las variables de Railway (producción). Tiene costo por uso.

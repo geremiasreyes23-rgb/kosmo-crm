@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { canSeePath } from "@/lib/visibility-server";
+import { isDemo } from "@/lib/ai/claude";
 import { AiView } from "./AiView";
 
 export const dynamic = "force-dynamic";
@@ -10,5 +11,5 @@ export const maxDuration = 300;
 export default async function AiPage() {
   const user = await requireUser();
   if (!(await canSeePath(user, "/ai"))) return notFound();
-  return <AiView />;
+  return <AiView demo={isDemo()} />;
 }

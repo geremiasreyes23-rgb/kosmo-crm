@@ -9,18 +9,13 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Textarea } from "@/components/ui/Field";
 import { Tabs } from "@/components/ui/Tabs";
+import { CUSTOMER_SCRIPT, SUGGESTIONS } from "@/lib/ai/demoScript";
 import { cn } from "@/lib/utils";
 import { askAssistantAction, replyToCustomerDemoAction, type ChatTurn, type DemoChannel } from "./actions";
 
 type Turn = ChatTurn & { done?: string[] };
 
 const NETWORK_ERROR = "No se pudo conectar con el servidor. Intenta de nuevo.";
-
-const SUGGESTIONS = [
-  "¿Qué leads llevan más de 7 días sin contacto?",
-  "Muéstrame mis tareas pendientes por prioridad",
-  "Crea tareas de seguimiento para mis 3 leads más atrasados",
-];
 
 const CHANNELS = [
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, detail: "WhatsApp Business" },
@@ -34,6 +29,7 @@ function Chat({
   busy,
   error,
   empty,
+  demoOptions,
   onSend,
 }: {
   label: string;
@@ -42,6 +38,8 @@ function Chat({
   busy: boolean;
   error: string | null;
   empty: ReactNode;
+  /** Modo demo: mensajes preparados que reemplazan al cuadro de texto. */
+  demoOptions?: string[];
   onSend: (text: string) => void;
 }) {
   const [text, setText] = useState("");
@@ -80,6 +78,16 @@ function Chat({
           </p>
         )}
       </div>
+      {demoOptions ? (
+        <div className="flex flex-col items-start gap-2 border-t border-[var(--border-hairline)] p-3">
+          {demoOptions.length === 0 && <p className="text-sm text-[var(--ink-secondary)]">Fin de la conversación de ejemplo.</p>}
+          {demoOptions.map((s) => (
+            <Button key={s} variant="secondary" size="sm" className="h-auto min-h-8 py-1.5 text-left" disabled={busy} onClick={() => onSend(s)}>
+              {s}
+            </Button>
+          ))}
+        </div>
+      ) : (
       <form
         className="flex items-end gap-2 border-t border-[var(--border-hairline)] p-3"
         onSubmit={(e) => {
@@ -105,6 +113,7 @@ function Chat({
           <Send size={16} aria-hidden /> Enviar
         </Button>
       </form>
+      )}
     </Card>
   );
 }
@@ -132,7 +141,7 @@ interface CustomerChat {
 
 const EMPTY_CHAT: CustomerChat = { turns: [], connected: false, busy: false, error: null };
 
-export function AiView() {
+export function AiView({ demo }: { demo: boolean }) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
@@ -172,6 +181,11 @@ export function AiView() {
   async function writeAsCustomer(text: string) {
     const id = channel;
     const next: Turn[] = [...chats[id].turns, { role: "user", text }];
+    const step = demo && CUSTOMER_SCRIPT[id].find((s) => s.customer === text);
+    if (step) {
+      patchChat(id, { turns: [...next, { role: "assistant", text: step.reply }], summary: step.summary, needsHuman: step.needsHuman });
+      return;
+    }
     patchChat(id, { turns: next, busy: true, error: null });
     try {
       const result = await replyToCustomerDemoAction(id, plain(next));
@@ -193,6 +207,11 @@ export function AiView() {
   return (
     <div>
       <PageHeader title="Asistente IA" description="Pídele que consulte y actualice el CRM, o prueba cómo atendería a tus clientes." />
+      {demo && (
+        <p className="mb-4 rounded-lg bg-[var(--status-info-bg)] px-3 py-2 text-sm text-[var(--status-info)]">
+          Modo demo: las respuestas están preparadas, no las escribe una IA. “Operar el CRM” sí usa y modifica los datos de este CRM.
+        </p>
+      )}
       <Tabs
         tabs={[
           {
@@ -206,15 +225,20 @@ export function AiView() {
                 busy={busy}
                 error={error}
                 onSend={ask}
+                demoOptions={demo ? Object.values(SUGGESTIONS) : undefined}
                 empty={
+                  demo ? (
+                    <p className="text-sm text-[var(--ink-secondary)]">Elige una petición de ejemplo.</p>
+                  ) : (
                   <div className="flex flex-col items-start gap-2">
                     <p className="text-sm text-[var(--ink-secondary)]">Prueba con una de estas peticiones:</p>
-                    {SUGGESTIONS.map((s) => (
+                    {Object.values(SUGGESTIONS).map((s) => (
                       <Button key={s} variant="secondary" size="sm" className="h-auto min-h-8 py-1.5 text-left" disabled={busy} onClick={() => ask(s)}>
                         {s}
                       </Button>
                     ))}
                   </div>
+                  )
                 }
               />
             ),
@@ -226,7 +250,7 @@ export function AiView() {
               <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
                 <div className="space-y-3">
                   <p className="text-xs text-[var(--ink-muted)]">
-                    Demostración: conectar un canal aquí no enlaza ninguna cuenta ni envía mensajes a clientes. Lo que escribas sí se procesa con la IA: no uses datos reales.
+                    Demostración: conectar un canal aquí no enlaza ninguna cuenta ni envía mensajes a clientes.{!demo && " Lo que escribas sí se procesa con la IA: no uses datos reales."}
                   </p>
                   {CHANNELS.map(({ id, label, icon: Icon, detail }) => (
                     <Card key={id} className={cn("p-4", channel === id && "border-[var(--brand-500)]")}>
@@ -251,6 +275,11 @@ export function AiView() {
                         >
                           {chats[id].connected ? "Desconectar" : "Conectar"}
                         </Button>
+                        {demo && channel === id && chats[id].turns.length > 0 && (
+                          <Button size="sm" variant="ghost" onClick={() => patchChat(id, { ...EMPTY_CHAT, connected: chats[id].connected, summary: undefined })}>
+                            Reiniciar
+                          </Button>
+                        )}
                         {channel !== id && (
                           <Button size="sm" variant="ghost" onClick={() => setChannel(id)}>
                             Ver conversación
@@ -278,9 +307,12 @@ export function AiView() {
                     busy={chat.busy}
                     error={chat.error}
                     onSend={writeAsCustomer}
+                    demoOptions={demo ? CUSTOMER_SCRIPT[channel].slice(chat.turns.length / 2, chat.turns.length / 2 + 1).map((s) => s.customer) : undefined}
                     empty={
                       <p className="text-sm text-[var(--ink-secondary)]">
-                        Escribe como si fueras un cliente, por ejemplo: “Hola, cumplo 65 en marzo y quiero información”. La IA responderá.
+                        {demo
+                          ? "Elige el mensaje del cliente para ver la respuesta."
+                          : "Escribe como si fueras un cliente, por ejemplo: “Hola, cumplo 65 en marzo y quiero información”. La IA responderá."}
                       </p>
                     }
                   />
