@@ -25,6 +25,7 @@ export function AppShell({
   visibleModuleKeys,
   canDailyReport = false,
   hiddenKeys = [],
+  companyName,
 }: {
   children: ReactNode;
   user: SessionUser;
@@ -41,6 +42,8 @@ export function AppShell({
   canDailyReport?: boolean;
   /** Claves ocultas para este usuario (visibilidad por persona). */
   hiddenKeys?: string[];
+  /** Empresa que usa esta instalación (COMPANY_NAME); vacío = no se muestra. */
+  companyName?: string;
 }) {
   return (
     // ToastNotificationProvider va afuera de todo — así tanto
@@ -67,7 +70,7 @@ export function AppShell({
           <div className="flex h-screen overflow-hidden" style={CHROME_GRADIENT_STYLE}>
             <Sidebar visibleModuleKeys={visibleModuleKeys} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <Header user={user} initialTimeEntry={initialTimeEntry} profileData={profileData} />
+              <Header user={user} initialTimeEntry={initialTimeEntry} profileData={profileData} companyName={companyName} />
               <main className="ml-2.5 mt-2.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[18px] bg-[var(--surface-page)] md:ml-3 md:mt-3">
                 <MainFrame>{children}</MainFrame>
               </main>

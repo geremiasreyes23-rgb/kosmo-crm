@@ -4,8 +4,8 @@
  * no una recreación en código: el logo ya es una marca registrada y no se
  * modifica su forma, proporciones ni tipografía bajo ningún concepto.
  *
- * "Alliance Insurance" es un tenant/workspace que corre sobre la plataforma
- * KOSMO, pensando en que más adelante KOSMO se venda a otras agencias.
+ * Cada empresa que usa KOSMO pone su nombre y logo con COMPANY_NAME y
+ * COMPANY_LOGO_URL (ver .env.example).
  *
  * Variantes disponibles (una imagen por cada una, sin generarlas por CSS):
  *  - "white"    → fondos oscuros (login, sidebar)

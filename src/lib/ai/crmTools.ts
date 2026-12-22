@@ -12,7 +12,7 @@ import { createTaskAction, updateTaskStatusAction } from "@/app/(app)/tasks/acti
 import { createAppointmentAction } from "@/app/(app)/calendar/actions";
 import { createNoteAction } from "@/lib/notes/actions";
 
-const MAX_ROWS = 50;
+const MAX_ROWS = 20; // el plan gratuito de Groq admite pocos tokens por minuto
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const list = (rows: unknown[]) => JSON.stringify({ total: rows.length, mostrados: rows.slice(0, MAX_ROWS) });

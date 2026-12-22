@@ -1,7 +1,7 @@
-# KOSMO — CRM de Alliance Insurance
+# KOSMO CRM
 
-CRM interno construido a medida para **Alliance Insurance**, agencia de
-seguros de salud (Medicare Advantage, Obamacare/ACA y Family Heritage).
+CRM para agencias de seguros de salud, adaptable a cualquier empresa del sector
+(nombre y logo se configuran con `COMPANY_NAME` y `COMPANY_LOGO_URL`). Líneas incluidas: Medicare Advantage, Obamacare/ACA y Family Heritage.
 Cubre todo el ciclo de negocio de la agencia: captación y seguimiento de
 leads, conversión a clientes, pólizas, comisiones, tareas/calendario,
 documentos, reportes, y comunicación interna del equipo (correo interno y
@@ -89,7 +89,8 @@ Crear `.env.local` con las variables descritas en `.env.example`:
 - `DIRECT_URL` — connection string **directa** (sin pooler) al mismo Postgres, necesaria solo para correr migraciones (`prisma migrate`); Neon/PgBouncer no soporta el advisory lock que usa Prisma para migrar sobre la conexión pooled.
 - `SENSITIVE_DATA_ENCRYPTION_KEY` — clave AES-256 de 32 bytes en hex, generable con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 - `INTERNAL_EMAIL_DOMAIN` — dominio (inventado, nunca sale a internet) para las direcciones del Correo interno.
-- `ANTHROPIC_API_KEY` — opcional, activa el Asistente IA y el seguimiento automático de leads (ver [`docs/asistente-ia.md`](docs/asistente-ia.md)).
+- `COMPANY_NAME` / `COMPANY_LOGO_URL` — opcionales, nombre y logo de la empresa. Vacíos = no se muestran.
+- `GROQ_API_KEY` (gratis) o `ANTHROPIC_API_KEY` (de pago) — opcionales, activan el Asistente IA y el seguimiento automático de leads (ver [`docs/asistente-ia.md`](docs/asistente-ia.md)).
 - `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_FIRST_NAME` / `SUPER_ADMIN_LAST_NAME` — opcional, identidad del Super Admin que crea el seed inicial.
 
 ```bash

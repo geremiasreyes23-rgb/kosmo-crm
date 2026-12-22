@@ -3,7 +3,7 @@ import "server-only";
 import type { TaskPriority } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyUser } from "@/lib/notify";
-import { askJson } from "./claude";
+import { aiProvider, askJson } from "./claude";
 
 const LEADS_PER_SCAN = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,7 +23,7 @@ const SCHEMA = {
     reason: { type: "string", description: "Por qué conviene hacerlo ahora, una frase" },
     message: { type: "string", description: "Mensaje listo para enviar al lead, en su idioma preferido. Usa {nombre} donde vaya su nombre" },
     priority: { type: "string", enum: ["LOW", "MEDIUM", "HIGH", "URGENT"] },
-    dueInDays: { type: "integer", enum: [1, 2, 3, 5, 7] },
+    dueInDays: { type: "integer", description: "Días para hacer la tarea, de 1 a 7" },
   },
   required: ["title", "reason", "message", "priority", "dueInDays"],
   additionalProperties: false,
@@ -41,6 +41,7 @@ let running = false;
  * `days` días sin contacto, actividad ni tarea nueva. A la IA solo viajan datos
  * comerciales: nunca nombre, contacto, fecha de nacimiento, salud ni notas. */
 export async function scanAiFollowUps(now: Date, days: number) {
+  if (!aiProvider()) return;
   if (running) return; // un ciclo lento no debe solaparse con el siguiente y duplicar tareas
   running = true;
   try {
@@ -109,7 +110,7 @@ export async function scanAiFollowUps(now: Date, days: number) {
           assignedToId: userId,
           leadId: lead.id,
           priority: plan.priority,
-          dueDate: new Date(now.getTime() + plan.dueInDays * DAY_MS),
+          dueDate: new Date(now.getTime() + Math.min(7, Math.max(1, plan.dueInDays)) * DAY_MS),
         },
       });
       await notifyUser({

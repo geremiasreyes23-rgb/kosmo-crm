@@ -1,5 +1,5 @@
 // ============================================================================
-// Alliance Insurance CRM — Modelo de datos (Fase 1)
+// KOSMO CRM — Modelo de datos (Fase 1)
 // ============================================================================
 // Este schema es el CONTRATO de datos del sistema. No se conecta todavía a una
 // base de datos real (eso ocurre en Fase 2, junto con Auth). Se entrega ahora
@@ -1309,7 +1309,7 @@ model ConversationRead {
 //   apuntar a un InternalMailbox que ya existe en esta base de datos — el
 //   propio tipo del modelo hace estructuralmente imposible el envío externo,
 //   no es solo una validación en el formulario.
-// - El dominio (ej. "alliance.internal") es una variable de entorno
+// - El dominio (ej. "empresa.internal") es una variable de entorno
 //   (INTERNAL_EMAIL_DOMAIN, ver src/lib/mail/config.ts), no una columna en
 //   cada fila — así se puede migrar a un dominio real después sin tocar
 //   millones de direcciones ya emitidas. Cada buzón sí guarda

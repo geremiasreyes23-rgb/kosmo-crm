@@ -22,7 +22,7 @@ Lead = CLIENTE COMÚN (siempre visible)  +  campos de UNA línea de negocio
 - **Campos de la línea**: `Lead.lineDetails` (JSON `{ line, values }`). El servidor
   descarta toda clave que no pertenezca a la línea activa y los campos dependientes que
   quedaron ocultos (ej. "Número de Medicaid" con Medicaid = No).
-- **Datos restringidos** (SSN, clave de seguridad Alliance, SSN de dependientes/miembros,
+- **Datos restringidos** (SSN, clave de seguridad, SSN de dependientes/miembros,
   información bancaria): cifrados (AES-256-GCM) en `SensitiveField.leadId`. Nunca viajan
   al navegador después de guardarse; se muestran enmascarados y revelarlos exige
   `sensitive_data:view` y queda en `SensitiveDataAccessLog`.

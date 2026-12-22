@@ -21,10 +21,12 @@ export function Header({
   user,
   initialTimeEntry,
   profileData,
+  companyName,
 }: {
   user: SessionUser;
   initialTimeEntry: TimeEntryPayload | null;
   profileData: ProfileViewData;
+  companyName?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -155,9 +157,11 @@ export function Header({
       </div>
 
       <div className="col-start-3 flex items-center gap-4">
-        <div className="hidden items-center border-r border-white/15 pr-4 sm:flex">
-          <span className="text-base font-semibold text-white/90">Alliance Insurance</span>
-        </div>
+        {companyName && (
+          <div className="hidden items-center border-r border-white/15 pr-4 sm:flex">
+            <span className="text-base font-semibold text-white/90">{companyName}</span>
+          </div>
+        )}
         <NotificationBell />
 
         <div className="relative" ref={menuRef}>

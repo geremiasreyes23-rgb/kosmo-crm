@@ -31,5 +31,5 @@ export default async function FeedPage({
     roleName: user.roleName,
   };
 
-  return <FeedView data={data} filter={filter} sort={sort} currentAuthor={currentAuthor} />;
+  return <FeedView data={data} filter={filter} sort={sort} currentAuthor={currentAuthor} companyLogoUrl={process.env.COMPANY_LOGO_URL} />;
 }

@@ -87,6 +87,7 @@ export default async function AppGroupLayout({ children }: { children: React.Rea
       visibleModuleKeys={visibleModuleKeys}
       hiddenKeys={Array.from(hidden)}
       canDailyReport={hasPermission(user, "activities", "create")}
+      companyName={process.env.COMPANY_NAME}
     >
       {children}
     </AppShell>

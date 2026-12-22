@@ -1,5 +1,5 @@
 {
-  "name": "alliance-insurance-crm",
+  "name": "kosmo-crm",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -14,7 +14,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "test": "tsx --test src/lib/ai/followUpScan.test.ts"
+    "test": "tsx --test src/lib/ai/followUpScan.test.ts src/lib/ai/groq.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

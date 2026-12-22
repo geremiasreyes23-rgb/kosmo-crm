@@ -70,7 +70,7 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     type: "ai_followup",
     label: "Seguimiento automático con IA",
     description:
-      "La IA crea la tarea y redacta el mensaje cuando un lead abierto lleva estos días sin contacto. Requiere ANTHROPIC_API_KEY y tiene costo por uso.",
+      "La IA crea la tarea y redacta el mensaje cuando un lead abierto lleva estos días sin contacto. Requiere una clave de IA (ver docs/asistente-ia.md).",
     unit: "days",
     defaultEnabled: false,
     defaultThreshold: 3,

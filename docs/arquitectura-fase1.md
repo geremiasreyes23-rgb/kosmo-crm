@@ -1,4 +1,4 @@
-# Alliance Insurance CRM — Arquitectura Fase 1
+# KOSMO CRM — Arquitectura Fase 1
 
 **Estado:** propuesta para aprobación · **Fecha:** 2026-09-13
 **Alcance de esta fase:** arquitectura completa + UI Shell navegable con datos de demostración. Sin backend real, sin autenticación real, sin base de datos conectada — eso es Fase 2 en adelante.
@@ -59,7 +59,7 @@ Regla de oro (pedida explícitamente): **los componentes de UI nunca contienen l
 Implementada en el UI Shell entregado:
 
 ```
-alliance-crm/
+kosmo-crm/
 ├── prisma/
 │   └── schema.prisma          # modelo de datos completo (Fase 1, sin conectar)
 ├── src/
