@@ -89,6 +89,7 @@ Crear `.env.local` con las variables descritas en `.env.example`:
 - `DIRECT_URL` — connection string **directa** (sin pooler) al mismo Postgres, necesaria solo para correr migraciones (`prisma migrate`); Neon/PgBouncer no soporta el advisory lock que usa Prisma para migrar sobre la conexión pooled.
 - `SENSITIVE_DATA_ENCRYPTION_KEY` — clave AES-256 de 32 bytes en hex, generable con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 - `INTERNAL_EMAIL_DOMAIN` — dominio (inventado, nunca sale a internet) para las direcciones del Correo interno.
+- `ANTHROPIC_API_KEY` — opcional, activa el Asistente IA y el seguimiento automático de leads (ver [`docs/asistente-ia.md`](docs/asistente-ia.md)).
 - `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_FIRST_NAME` / `SUPER_ADMIN_LAST_NAME` — opcional, identidad del Super Admin que crea el seed inicial.
 
 ```bash

@@ -66,6 +66,15 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     defaultEnabled: true,
     defaultThreshold: null,
   },
+  {
+    type: "ai_followup",
+    label: "Seguimiento automático con IA",
+    description:
+      "La IA crea la tarea y redacta el mensaje cuando un lead abierto lleva estos días sin contacto. Requiere ANTHROPIC_API_KEY y tiene costo por uso.",
+    unit: "days",
+    defaultEnabled: false,
+    defaultThreshold: 3,
+  },
 ];
 
 export const NOTIFICATION_SETTING_TYPES: string[] = NOTIFICATION_SETTINGS.map((n) => n.type);

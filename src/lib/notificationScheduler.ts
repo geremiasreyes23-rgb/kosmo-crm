@@ -3,6 +3,7 @@ import { prisma } from "./db";
 import { publishNotificationEvent } from "./notificationEvents";
 import type { NotificationVM } from "@/types";
 import { NOTIFICATION_SETTINGS } from "./notificationSettings";
+import { scanAiFollowUps } from "./ai/followUpScan";
 
 /**
  * Generador de notificaciones automáticas — corre dentro del mismo proceso
@@ -282,6 +283,8 @@ export async function scanAndGenerateNotifications() {
     await scanAppointments(now, settings);
     await scanTurning65(now, settings);
     await scanDocumentationPending(now, settings);
+    // Al final: si la IA falla, los avisos de arriba ya se generaron.
+    if (settings.ai_followup.enabled) await scanAiFollowUps(now, settings.ai_followup.thresholdValue);
   } catch (err) {
     // El scheduler nunca debe tirar abajo el server por un error de un
     // scan puntual — se loguea y se reintenta en el próximo ciclo.

@@ -25,6 +25,7 @@ import {
   FolderOpen,
   Newspaper,
   Send,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -49,6 +50,7 @@ const CRM_ROUTES = ["/leads", "/clients", "/sales", "/policies"];
 const navItems: NavItem[] = [
   { href: "/feed", label: "Feed", icon: Newspaper, color: "#9061f9", badge: 0 },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, color: "#3987e5", badge: 0 },
+  { href: "/ai", label: "Asistente IA", icon: Sparkles, color: "#0ea5e9", badge: 0 },
   { href: "/messages", label: "Mensajes", icon: MessageCircle, color: "#20b6ac", badge: 0 },
   { href: "/mail", label: "Correo", icon: Mail, color: "#5b6bd6", badge: 0 },
   { href: "/leads", label: "CRM", icon: Users, color: "#eb6834", badge: 0, matchRoutes: CRM_ROUTES },
