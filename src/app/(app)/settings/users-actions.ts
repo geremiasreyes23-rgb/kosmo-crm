@@ -255,6 +255,30 @@ export async function resetPasswordAction(userId: string): Promise<UserActionRes
   return { ok: true, tempPassword };
 }
 
+/** Teléfono perdido y sin códigos de respaldo: vuelve a configurar la
+ * verificación en dos pasos en su próximo ingreso. */
+export async function resetTwoFactorAction(userId: string): Promise<UserActionResult> {
+  const { current, error } = await requireUserManager();
+  if (error) return { ok: false, error };
+  if (!current) return { ok: false, error: "No autorizado." };
+
+  const target = await prisma.user.findUnique({ where: { id: userId }, include: { role: true } });
+  if (!target) return { ok: false, error: "Ese usuario no existe." };
+  if (target.role.name === "Super Admin" && current.roleName !== "Super Admin") {
+    return { ok: false, error: "Solo un Super Admin puede hacer esto con otro Super Admin." };
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { totpSecret: null, totpLastStep: null, recoveryCodeHashes: { set: [] } },
+  });
+  await prisma.session.deleteMany({ where: { userId } });
+  await logAudit({ userId: current.id, action: "UPDATE", entityType: "User", entityId: userId, fieldName: "twoFactorReset" });
+
+  revalidatePath("/settings");
+  return { ok: true };
+}
+
 export async function deleteUserAction(userId: string): Promise<UserActionResult> {
   const { current, error } = await requireUserManager();
   if (error) return { ok: false, error };

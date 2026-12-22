@@ -1,5 +1,5 @@
 // ============================================================================
-// Alliance Insurance CRM — Modelo de datos (Fase 1)
+// KOSMO CRM — Modelo de datos (Fase 1)
 // ============================================================================
 // Este schema es el CONTRATO de datos del sistema. No se conecta todavía a una
 // base de datos real (eso ocurre en Fase 2, junto con Auth). Se entrega ahora
@@ -41,6 +41,11 @@ model User {
   // Obliga a cambiar la contraseña en el próximo login — se activa al crear
   // el usuario con contraseña temporal o al restablecerla desde Configuración.
   mustChangePassword   Boolean  @default(true)
+  // Verificación en dos pasos (src/lib/twoFactor.ts). Sin clave = se configura
+  // en el próximo login. La clave va cifrada; los códigos de respaldo, en hash.
+  totpSecret           String?
+  totpLastStep         Int?     // último código usado: no se acepta dos veces
+  recoveryCodeHashes   String[] @default([])
   roleId               String
   role                 Role     @relation(fields: [roleId], references: [id])
   agentId              String?  @unique
@@ -1309,7 +1314,7 @@ model ConversationRead {
 //   apuntar a un InternalMailbox que ya existe en esta base de datos — el
 //   propio tipo del modelo hace estructuralmente imposible el envío externo,
 //   no es solo una validación en el formulario.
-// - El dominio (ej. "alliance.internal") es una variable de entorno
+// - El dominio (ej. "empresa.internal") es una variable de entorno
 //   (INTERNAL_EMAIL_DOMAIN, ver src/lib/mail/config.ts), no una columna en
 //   cada fila — así se puede migrar a un dominio real después sin tocar
 //   millones de direcciones ya emitidas. Cada buzón sí guarda

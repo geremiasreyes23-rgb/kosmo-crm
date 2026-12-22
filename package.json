@@ -1,5 +1,5 @@
 {
-  "name": "alliance-insurance-crm",
+  "name": "kosmo-crm",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -13,12 +13,14 @@
     "lint": "next lint",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test": "tsx --test src/lib/ai/followUpScan.test.ts src/lib/ai/groq.test.ts src/lib/ai/localTime.test.ts src/lib/totp.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
     "@emoji-mart/data": "^1.2.1",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^2.4.3",
@@ -29,7 +31,8 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "recharts": "^2.13.3",
-    "three": "^0.186.0"
+    "three": "^0.186.0",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",

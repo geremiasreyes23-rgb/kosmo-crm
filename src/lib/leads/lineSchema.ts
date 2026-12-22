@@ -227,7 +227,8 @@ export const COMMON_LABELS: Record<keyof CommonValues, string> = {
 /** Datos restringidos de Cliente Común (cifrados en SensitiveField). */
 export const COMMON_SENSITIVE: { key: string; label: string; format: FieldDef["format"]; optional: boolean }[] = [
   { key: "ssn", label: "Social Security", format: "ssn", optional: true },
-  { key: "alliance_security_key", label: "Clave de seguridad Alliance Insurance", format: "free", optional: true },
+  // La clave interna no se renombra: ya identifica datos cifrados guardados.
+  { key: "alliance_security_key", label: "Clave de seguridad", format: "free", optional: true },
 ];
 
 // ───────────────────────────── Medicare Advantage ─────────────────────────────

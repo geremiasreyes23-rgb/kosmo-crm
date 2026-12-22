@@ -56,9 +56,8 @@ function extensionOf(fileName: string): string {
 /**
  * Resuelve una lista de direcciones escritas en el compositor a buzones
  * reales — la ÚNICA puerta de entrada de "a quién le puede llegar un
- * correo". Cualquier dirección que no sea exactamente
- * `algo@<dominio interno vigente>` de un InternalMailbox ACTIVO existente se
- * rechaza; nunca hay un camino alterno de envío (sin SMTP, sin API externa).
+ * correo". Cualquier dirección que no sea exactamente la de un
+ * InternalMailbox ACTIVO existente (con el dominio con que se creó) se rechaza; nunca hay un camino alterno de envío (sin SMTP, sin API externa).
  */
 async function resolveRecipients(
   addresses: string[],
@@ -73,7 +72,11 @@ async function resolveRecipients(
     if (!parsed) {
       return { ok: false, error: `"${raw}" no es una dirección válida.` };
     }
-    if (parsed.domain !== domain) {
+    // Un buzón conserva su dominio aunque INTERNAL_EMAIL_DOMAIN cambie después.
+    const mailbox = await prisma.internalMailbox.findUnique({
+      where: { localPart_domainAtCreation: { localPart: parsed.localPart, domainAtCreation: parsed.domain } },
+    });
+    if (!mailbox && parsed.domain !== domain) {
       await logMailAudit({
         userId: currentUser.id,
         action: "EXTERNAL_RECIPIENT_BLOCKED",
@@ -84,9 +87,6 @@ async function resolveRecipients(
         error: "Los mensajes externos no están habilitados en este sistema.",
       };
     }
-    const mailbox = await prisma.internalMailbox.findUnique({
-      where: { localPart_domainAtCreation: { localPart: parsed.localPart, domainAtCreation: domain } },
-    });
     if (!mailbox || mailbox.status !== "ACTIVE") {
       return { ok: false, error: `El destinatario "${raw}" no existe o está inactivo.` };
     }

@@ -14,11 +14,13 @@ export function FeedView({
   filter,
   sort,
   currentAuthor,
+  companyLogoUrl,
 }: {
   data: FeedPageDataVM;
   filter: FeedFilter;
   sort: FeedSortOrder;
   currentAuthor: FeedAuthorVM;
+  companyLogoUrl?: string;
 }) {
   const router = useRouter();
 
@@ -82,11 +84,11 @@ export function FeedView({
           )}
         </div>
         <div className="hidden lg:block">
-          <FeedSidebarColumn data={data.sidebar} />
+          <FeedSidebarColumn data={data.sidebar} companyLogoUrl={companyLogoUrl} />
         </div>
       </div>
       <div className="mt-5 lg:hidden">
-        <FeedSidebarColumn data={data.sidebar} />
+        <FeedSidebarColumn data={data.sidebar} companyLogoUrl={companyLogoUrl} />
       </div>
     </div>
   );

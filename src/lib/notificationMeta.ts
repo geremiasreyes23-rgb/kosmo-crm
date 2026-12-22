@@ -19,6 +19,7 @@ import {
   MessageSquare,
   ThumbsUp,
   Send,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import type { NotificationVM } from "@/types";
@@ -64,6 +65,7 @@ export const NOTIFICATION_TYPE_META: Record<string, NotificationTypeMeta> = {
   daily_report_submitted: { icon: ListChecks, accent: "#e87ba4" },
   daily_report_reviewed: { icon: ClipboardCheck, accent: "#e87ba4" },
   documentation_pending: { icon: FileClock, accent: "#eda100" },
+  ai_followup: { icon: Sparkles, accent: "#0ea5e9" },
   submission_requested: { icon: Send, accent: "#c2185b" },
   submission_updated: { icon: Send, accent: "#c2185b" },
   // Feed de Actividades

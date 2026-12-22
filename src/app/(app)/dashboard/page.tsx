@@ -70,7 +70,7 @@ export default async function DashboardPage({
       {financeAllowed && <DashboardViewSwitch active="general" />}
       <PageHeader
         title="Dashboard"
-        description="Resumen general de la operación de Alliance Insurance"
+        description="Resumen general de la operación"
         actions={
           <Select defaultValue="month" className="w-44">
             <option value="today">Hoy</option>

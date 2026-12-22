@@ -244,6 +244,17 @@ body {
   background-size: 22px 22px;
 }
 
+/* Orbi (asistente): parpadea y su satélite recorre la órbita, más rápido
+   mientras trabaja. */
+@keyframes orbi-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+.orbi-eyes { transform-box: fill-box; transform-origin: center; animation: orbi-blink 5s infinite; }
+.orbi-moon { offset-path: path("M43 24C43 30 5 30 5 24C5 18 43 18 43 24"); animation: orbi-orbit 9s linear infinite; }
+.orbi-moon-busy { animation-duration: 1.4s; }
+@keyframes orbi-orbit { to { offset-distance: 100%; } }
+
 /* Respeta la preferencia de "reducir movimiento" del sistema operativo —
    apaga animaciones y transiciones en todo el CRM sin tener que hacerlo
    componente por componente. */

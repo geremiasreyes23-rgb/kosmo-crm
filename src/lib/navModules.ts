@@ -8,6 +8,8 @@
  * (y en MODULE_KEYS de prisma/seed.ts) para que aparezca en el panel de
  * visibilidad.
  */
+import { ASSISTANT_NAME } from "@/lib/ai/persona";
+
 export interface NavModuleDef {
   key: string;
   label: string;
@@ -16,6 +18,7 @@ export interface NavModuleDef {
 export const NAV_MODULES: NavModuleDef[] = [
   { key: "/feed", label: "Feed" },
   { key: "/dashboard", label: "Dashboard" },
+  { key: "/ai", label: `${ASSISTANT_NAME} (asistente IA)` },
   { key: "/messages", label: "Mensajes" },
   { key: "/mail", label: "Correo interno" },
   { key: "/leads", label: "CRM (Leads, Clientes, Ventas, Pólizas)" },
@@ -33,4 +36,4 @@ export const NAV_MODULE_KEYS: string[] = NAV_MODULES.map((m) => m.key);
 
 /** Módulos que se siembran OCULTOS para todos los roles: solo los ve quien
  * el administrador habilite (por rol o por persona). */
-export const NAV_MODULES_HIDDEN_BY_DEFAULT: string[] = ["/submissions"];
+export const NAV_MODULES_HIDDEN_BY_DEFAULT: string[] = ["/submissions", "/ai"];

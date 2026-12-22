@@ -66,6 +66,15 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
     defaultEnabled: true,
     defaultThreshold: null,
   },
+  {
+    type: "ai_followup",
+    label: "Seguimiento automático de Orbi",
+    description:
+      "Orbi crea la tarea y redacta el mensaje cuando un lead abierto lleva estos días sin contacto. Requiere una clave de IA (ver docs/asistente-ia.md).",
+    unit: "days",
+    defaultEnabled: false,
+    defaultThreshold: 3,
+  },
 ];
 
 export const NOTIFICATION_SETTING_TYPES: string[] = NOTIFICATION_SETTINGS.map((n) => n.type);
