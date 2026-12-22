@@ -14,7 +14,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "test": "tsx --test src/lib/ai/followUpScan.test.ts src/lib/ai/groq.test.ts"
+    "test": "tsx --test src/lib/ai/followUpScan.test.ts src/lib/ai/groq.test.ts src/lib/ai/localTime.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

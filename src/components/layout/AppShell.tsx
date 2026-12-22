@@ -8,6 +8,8 @@ import { NotificationProvider } from "@/components/notifications/NotificationPro
 import { ToastNotificationProvider } from "@/components/notifications/ToastNotificationProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { DailyReportProvider } from "@/components/daily-report/DailyReportProvider";
+import { AssistantBubble } from "@/components/assistant/AssistantBubble";
+import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import { VisibilityProvider } from "@/components/visibility/VisibilityProvider";
 import type { SessionUser } from "@/lib/auth";
 import type { TimeEntryPayload } from "@/app/(app)/clock-actions";
@@ -57,6 +59,7 @@ export function AppShell({
       <MessengerProvider initialData={messengerData}>
         <NotificationProvider initialData={notificationData}>
         <DailyReportProvider userId={user.id} enabled={canDailyReport}>
+        <AssistantProvider enabled={visibleModuleKeys.has("/ai")}>
           {/* El wrapper exterior lleva el mismo degradado morado→negro que
               Sidebar/Header (CHROME_GRADIENT_STYLE, con backgroundAttachment
               fixed para que coincida sin costuras). Antes el <main> ocupaba
@@ -76,6 +79,8 @@ export function AppShell({
               </main>
             </div>
           </div>
+          <AssistantBubble />
+        </AssistantProvider>
         </DailyReportProvider>
         </NotificationProvider>
       </MessengerProvider>

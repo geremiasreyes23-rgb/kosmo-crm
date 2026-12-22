@@ -3,14 +3,18 @@ import "server-only";
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import type { SessionUser } from "@/lib/auth";
 import { getUserVisibility } from "@/lib/visibility-server";
-import { commonFieldKey, keysForPath } from "@/lib/visibility";
+import { CRM_TABS, commonFieldKey, keysForPath } from "@/lib/visibility";
 import { getLeadPipelineStages, getLeadsForUser } from "@/app/(app)/leads/data";
 import { moveLeadStageAction } from "@/app/(app)/leads/actions";
 import { getClientsForUser } from "@/app/(app)/clients/data";
 import { getTasksForUser } from "@/app/(app)/tasks/data";
 import { createTaskAction, updateTaskStatusAction } from "@/app/(app)/tasks/actions";
+import { getDashboardSummary } from "@/app/(app)/dashboard/data";
+import { getAppointmentsForUser } from "@/app/(app)/calendar/data";
 import { createAppointmentAction } from "@/app/(app)/calendar/actions";
 import { createNoteAction } from "@/lib/notes/actions";
+import { NAV_MODULES } from "@/lib/navModules";
+import { fromLocal, toLocal } from "./localTime";
 
 const MAX_ROWS = 20; // el plan gratuito de Groq admite pocos tokens por minuto
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,9 +27,10 @@ const matches = (name: string, search?: string) => !search || name.toLowerCase()
  * Actions que la interfaz, así que hereda los permisos y el alcance del
  * usuario en sesión. A propósito no puede borrar nada ni leer teléfono,
  * correo, fecha de nacimiento, datos de salud, notas o datos restringidos.
- * Cada cambio realizado se agrega a `done` para mostrárselo al usuario.
+ * Cada cambio realizado se agrega a `done` para mostrárselo al usuario, y
+ * `screen.openPath` indica la pantalla que pidió abrir.
  */
-export async function crmTools(user: SessionUser, done: string[]) {
+export async function crmTools(user: SessionUser, done: string[], screen: { timeZone: string; openPath?: string }) {
   const { hidden } = await getUserVisibility(user);
   const sees = (path: string) => keysForPath(path).every((k) => !hidden.has(k));
   const showAgent = !hidden.has(commonFieldKey("agentId"));
@@ -194,6 +199,20 @@ export async function crmTools(user: SessionUser, done: string[]) {
 
   const calendarTools = [
     betaTool({
+      name: "list_appointments",
+      description: "Lista las citas activas desde hoy, con hora local.",
+      strict: true,
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      run: async () => {
+        const today = toLocal(new Date(), screen.timeZone).slice(0, 10);
+        return list(
+          (await getAppointmentsForUser(user))
+            .map((a) => ({ titulo: a.title, con: a.relatedTo, inicia: toLocal(new Date(a.startsAt), screen.timeZone), minutos: a.durationMinutes, estado: a.status }))
+            .filter((a) => a.inicia >= today && (a.estado === "SCHEDULED" || a.estado === "CONFIRMED"))
+        );
+      },
+    }),
+    betaTool({
       name: "create_appointment",
       description: "Agenda una cita en el calendario del usuario actual, ligada opcionalmente a un lead o a un cliente (nunca ambos).",
       strict: true,
@@ -211,13 +230,64 @@ export async function crmTools(user: SessionUser, done: string[]) {
       },
       run: async ({ title, leadId, clientId, startsAt, durationMinutes }) =>
         report(
-          await createAppointmentAction({ title, startsAt, durationMinutes, relatedLeadId: leadId, relatedClientId: clientId }),
+          await createAppointmentAction({ title, startsAt: fromLocal(startsAt, screen.timeZone), durationMinutes, relatedLeadId: leadId, relatedClientId: clientId }),
           `Cita agendada: ${title} (${startsAt.replace("T", " ")})`
         ),
     }),
   ];
 
+  const summaryTools = [
+    betaTool({
+      name: "business_summary",
+      description: "Números del negocio: leads, clientes y ventas del mes, pólizas por estado y comisiones, según lo que puede ver el usuario.",
+      strict: true,
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      run: async () => {
+        const s = await getDashboardSummary(user);
+        return JSON.stringify({
+          leadsNuevosEsteMes: s.newLeads,
+          leadsPorContactar: s.pendingLeads,
+          leadsConvertidosHistorico: s.convertedLeads,
+          clientesNuevosEsteMes: s.newClients,
+          ventasEsteMes: s.salesThisMonth,
+          polizasActivas: s.activePolicies,
+          polizasPendientes: s.pendingPolicies,
+          polizasCanceladas: s.cancelledPolicies,
+          ...(sees("/commissions") && { comisionesPendientesUSD: s.commissionsPending, comisionesPagadasUSD: s.commissionsPaid }),
+        });
+      },
+    }),
+  ];
+
+  const pages = [...NAV_MODULES.map((m) => m.key), ...CRM_TABS.map((t) => t.href)].filter(
+    (p, i, all) => all.indexOf(p) === i && sees(p)
+  );
+  const navigationTools = [
+    betaTool({
+      name: "open_page",
+      description:
+        "Abre una pantalla de la plataforma. Con recordId abre la ficha de ese lead (/leads) o cliente (/clients). /submissions son envíos, /activities actividades, /reports reportes, /mail correo interno, /messages chat del equipo.",
+      strict: true,
+      inputSchema: {
+        type: "object",
+        properties: { page: { type: "string", enum: pages }, recordId: { type: "string" } },
+        required: ["page"],
+        additionalProperties: false,
+      },
+      run: async ({ page, recordId }) => {
+        if (recordId) {
+          const records = page === "/leads" ? await getLeadsForUser(user) : page === "/clients" ? await getClientsForUser(user) : [];
+          if (!records.some((r) => r.id === recordId)) return JSON.stringify({ ok: false, error: "No existe esa ficha." });
+        }
+        screen.openPath = recordId ? `${page}/${recordId}` : page;
+        return JSON.stringify({ ok: true });
+      },
+    }),
+  ];
+
   return [
+    ...(pages.length ? navigationTools : []),
+    ...(sees("/dashboard") ? summaryTools : []),
     ...(sees("/leads") ? leadTools : []),
     ...(sees("/clients") ? clientTools : []),
     ...(sees("/leads") || sees("/clients") ? noteTools : []),

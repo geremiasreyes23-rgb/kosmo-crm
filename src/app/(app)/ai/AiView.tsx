@@ -1,125 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { CheckCircle2, Mail, MessageCircle, Send } from "lucide-react";
+import { useState } from "react";
+import { Mail, MessageCircle, RotateCcw } from "lucide-react";
+import { AssistantChat, type Turn } from "@/components/assistant/AssistantChat";
+import { NETWORK_ERROR, plain, useAssistant } from "@/components/assistant/AssistantProvider";
+import { AssistantSuggestions } from "@/components/assistant/AssistantSuggestions";
+import { OrbiAvatar } from "@/components/assistant/OrbiAvatar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Textarea } from "@/components/ui/Field";
 import { Tabs } from "@/components/ui/Tabs";
 import { cn } from "@/lib/utils";
-import { askAssistantAction, replyToCustomerDemoAction, type ChatTurn, type DemoChannel } from "./actions";
-
-type Turn = ChatTurn & { done?: string[] };
-
-const NETWORK_ERROR = "No se pudo conectar con el servidor. Intenta de nuevo.";
-
-const SUGGESTIONS = [
-  "¿Qué leads llevan más de 7 días sin contacto?",
-  "Muéstrame mis tareas pendientes por prioridad",
-  "Crea tareas de seguimiento para mis 3 leads más atrasados",
-];
+import { ASSISTANT_NAME, ASSISTANT_TAGLINE } from "@/lib/ai/persona";
+import { replyToCustomerDemoAction, type DemoChannel } from "./actions";
 
 const CHANNELS = [
   { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, detail: "WhatsApp Business" },
   { id: "email", label: "Correo electrónico", icon: Mail, detail: "Gmail, Outlook u otro buzón" },
 ] as const;
-
-function Chat({
-  label,
-  placeholder,
-  turns,
-  busy,
-  error,
-  empty,
-  onSend,
-}: {
-  label: string;
-  placeholder: string;
-  turns: Turn[];
-  busy: boolean;
-  error: string | null;
-  empty: ReactNode;
-  onSend: (text: string) => void;
-}) {
-  const [text, setText] = useState("");
-  const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [turns, busy, error]);
-
-  function submit() {
-    if (!text.trim() || busy) return;
-    onSend(text.trim());
-    setText("");
-  }
-
-  return (
-    <Card className="flex h-[60vh] min-h-96 flex-col">
-      <div ref={scrollRef} role="log" aria-label={label} className="flex-1 space-y-3 overflow-y-auto p-4">
-        {turns.length === 0 && empty}
-        {turns.map((t, i) => (
-          <div key={i} className={cn("flex", t.role === "user" ? "justify-end" : "justify-start")}>
-            <div
-              className={cn(
-                "max-w-[80%] whitespace-pre-wrap break-words rounded-xl px-3.5 py-2.5 text-sm",
-                t.role === "user" ? "bg-[var(--brand-500)] text-white" : "bg-[var(--surface-sunken)] text-[var(--ink-primary)]"
-              )}
-            >
-              {t.text}
-              {t.done && t.done.length > 0 && <DoneList items={t.done} />}
-            </div>
-          </div>
-        ))}
-        {busy && <p className="text-sm text-[var(--ink-muted)]">La IA está trabajando…</p>}
-        {error && (
-          <p role="alert" className="rounded-lg bg-[var(--status-critical-bg)] px-3 py-2 text-sm text-[var(--status-critical)]">
-            {error}
-          </p>
-        )}
-      </div>
-      <form
-        className="flex items-end gap-2 border-t border-[var(--border-hairline)] p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <Textarea
-          aria-label={placeholder}
-          placeholder={placeholder}
-          rows={2}
-          maxLength={4000}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <Button type="submit" disabled={busy || !text.trim()}>
-          <Send size={16} aria-hidden /> Enviar
-        </Button>
-      </form>
-    </Card>
-  );
-}
-
-function DoneList({ items }: { items: string[] }) {
-  return (
-    <ul className="mt-2 space-y-1 border-t border-[var(--border-hairline)] pt-2 text-xs text-[var(--status-good)]">
-      {items.map((d, i) => (
-        <li key={i} className="flex items-start gap-1.5">
-          <CheckCircle2 size={14} className="mt-px shrink-0" aria-hidden /> {d}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 interface CustomerChat {
   turns: Turn[];
@@ -133,41 +32,12 @@ interface CustomerChat {
 const EMPTY_CHAT: CustomerChat = { turns: [], connected: false, busy: false, error: null };
 
 export function AiView({ configured }: { configured: boolean }) {
-  const router = useRouter();
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
+  const assistant = useAssistant();
   const [channel, setChannel] = useState<DemoChannel>("whatsapp");
   const [chats, setChats] = useState<Record<DemoChannel, CustomerChat>>({ whatsapp: EMPTY_CHAT, email: EMPTY_CHAT });
   const chat = chats[channel];
   const patchChat = (id: DemoChannel, patch: Partial<CustomerChat>) =>
     setChats((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
-
-  // Solo texto y rol: la lista de cambios hechos es de la interfaz. Un turno
-  // que falló deja dos mensajes seguidos del usuario, y la API los acepta.
-  const plain = (list: Turn[]): ChatTurn[] => list.map(({ role, text }) => ({ role, text }));
-
-  async function ask(text: string) {
-    if (busy) return;
-    const next: Turn[] = [...turns, { role: "user", text }];
-    setTurns(next);
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await askAssistantAction(plain(next), new Date().toString());
-      if (result.reply) setTurns([...next, { role: "assistant", text: result.reply, done: result.done }]);
-      else {
-        const made = result.done.length ? ` Cambios que sí se hicieron: ${result.done.join("; ")}.` : "";
-        setError((result.error ?? NETWORK_ERROR) + made);
-      }
-      if (result.done.length) router.refresh();
-    } catch {
-      setError(`${NETWORK_ERROR} Revisa el CRM antes de repetir la petición: puede que algún cambio se haya hecho.`);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function writeAsCustomer(text: string) {
     const id = channel;
@@ -192,7 +62,15 @@ export function AiView({ configured }: { configured: boolean }) {
 
   return (
     <div>
-      <PageHeader title="Asistente IA" description="Pídele que consulte y actualice el CRM, o prueba cómo atendería a tus clientes." />
+      <div className="flex items-start gap-3">
+        <OrbiAvatar size={48} busy={assistant?.busy} />
+        <div className="min-w-0 flex-1">
+          <PageHeader
+            title={ASSISTANT_NAME}
+            description={`${ASSISTANT_TAGLINE}. Pídele que consulte y actualice el CRM, o prueba cómo atendería a tus clientes.`}
+          />
+        </div>
+      </div>
       {!configured && (
         <p className="mb-4 rounded-lg bg-[var(--status-warning-bg)] px-3 py-2 text-sm text-[var(--status-warning)]">
           Falta conectar la IA. Crea una clave gratuita en console.groq.com/keys, guárdala como GROQ_API_KEY y reinicia la app.
@@ -204,24 +82,24 @@ export function AiView({ configured }: { configured: boolean }) {
             id: "crm",
             label: "Operar el CRM",
             content: (
-              <Chat
-                label="Conversación con el asistente"
-                placeholder="Pide algo sobre tus leads, clientes, tareas o citas"
-                turns={turns}
-                busy={busy}
-                error={error}
-                onSend={ask}
-                empty={
-                  <div className="flex flex-col items-start gap-2">
-                    <p className="text-sm text-[var(--ink-secondary)]">Prueba con una de estas peticiones:</p>
-                    {SUGGESTIONS.map((s) => (
-                      <Button key={s} variant="secondary" size="sm" className="h-auto min-h-8 py-1.5 text-left" disabled={busy} onClick={() => ask(s)}>
-                        {s}
-                      </Button>
-                    ))}
-                  </div>
-                }
-              />
+              assistant && (
+                <Card className="flex h-[60vh] min-h-96 flex-col">
+                  <AssistantChat
+                    label={`Conversación con ${ASSISTANT_NAME}`}
+                    placeholder="Pide algo sobre tus leads, clientes, tareas o citas"
+                    turns={assistant.turns}
+                    busy={assistant.busy}
+                    error={assistant.error}
+                    onSend={assistant.ask}
+                    empty={<AssistantSuggestions />}
+                  />
+                  {assistant.turns.length > 0 && (
+                    <Button size="sm" variant="ghost" className="mb-2 ml-3 self-start" disabled={assistant.busy} onClick={assistant.reset}>
+                      <RotateCcw size={14} aria-hidden /> Nueva conversación
+                    </Button>
+                  )}
+                </Card>
+              )
             ),
           },
           {
@@ -268,14 +146,15 @@ export function AiView({ configured }: { configured: boolean }) {
                     <Card className="space-y-2 p-4">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-sm font-medium">Resumen para el agente</p>
-                        <Badge status={chat.needsHuman ? "warning" : "info"}>{chat.needsHuman ? "Pasar a un agente" : "La IA atiende"}</Badge>
+                        <Badge status={chat.needsHuman ? "warning" : "info"}>{chat.needsHuman ? "Pasar a un agente" : `${ASSISTANT_NAME} atiende`}</Badge>
                       </div>
                       <p className="text-sm text-[var(--ink-secondary)]">{chat.summary}</p>
                     </Card>
                   )}
                 </div>
                 {chat.connected ? (
-                  <Chat
+                  <Card className="flex h-[60vh] min-h-96 flex-col">
+                  <AssistantChat
                     key={channel}
                     label={`Conversación de prueba por ${channelInfo.label}`}
                     placeholder="Escribe como si fueras el cliente"
@@ -285,10 +164,11 @@ export function AiView({ configured }: { configured: boolean }) {
                     onSend={writeAsCustomer}
                     empty={
                       <p className="text-sm text-[var(--ink-secondary)]">
-                        Escribe como si fueras un cliente, por ejemplo: “Hola, cumplo 65 en marzo y quiero información”. La IA responderá.
+                        Escribe como si fueras un cliente, por ejemplo: “Hola, cumplo 65 en marzo y quiero información”. {ASSISTANT_NAME} responderá.
                       </p>
                     }
                   />
+                  </Card>
                 ) : (
                   <Card className="flex min-h-60 items-center justify-center p-6">
                     <p className="text-center text-sm text-[var(--ink-secondary)]">

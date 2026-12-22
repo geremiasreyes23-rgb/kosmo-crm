@@ -68,9 +68,9 @@ export const NOTIFICATION_SETTINGS: NotificationSettingDef[] = [
   },
   {
     type: "ai_followup",
-    label: "Seguimiento automático con IA",
+    label: "Seguimiento automático de Orbi",
     description:
-      "La IA crea la tarea y redacta el mensaje cuando un lead abierto lleva estos días sin contacto. Requiere una clave de IA (ver docs/asistente-ia.md).",
+      "Orbi crea la tarea y redacta el mensaje cuando un lead abierto lleva estos días sin contacto. Requiere una clave de IA (ver docs/asistente-ia.md).",
     unit: "days",
     defaultEnabled: false,
     defaultThreshold: 3,

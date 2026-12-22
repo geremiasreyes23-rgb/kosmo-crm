@@ -4,6 +4,7 @@ import type { TaskPriority } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyUser } from "@/lib/notify";
 import { aiProvider, askJson } from "./claude";
+import { ASSISTANT_NAME } from "./persona";
 
 const LEADS_PER_SCAN = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -106,7 +107,7 @@ export async function scanAiFollowUps(now: Date, days: number) {
       await prisma.task.create({
         data: {
           title: plan.title,
-          description: `${plan.reason}\n\nMensaje sugerido por IA (revísalo antes de enviarlo):\n${plan.message.replaceAll("{nombre}", () => lead.firstName)}`,
+          description: `${plan.reason}\n\nMensaje sugerido por ${ASSISTANT_NAME} (revísalo antes de enviarlo):\n${plan.message.replaceAll("{nombre}", () => lead.firstName)}`,
           assignedToId: userId,
           leadId: lead.id,
           priority: plan.priority,
@@ -116,7 +117,7 @@ export async function scanAiFollowUps(now: Date, days: number) {
       await notifyUser({
         userId,
         type: "ai_followup",
-        title: "Seguimiento sugerido por IA",
+        title: `Seguimiento sugerido por ${ASSISTANT_NAME}`,
         message: `${lead.firstName} ${lead.lastName}: ${plan.title}`,
         relatedEntityType: "Lead",
         relatedEntityId: lead.id,

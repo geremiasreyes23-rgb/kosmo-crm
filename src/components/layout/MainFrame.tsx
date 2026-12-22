@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { EyeOff } from "lucide-react";
 import { keysForPath } from "@/lib/visibility";
+import { useAssistant } from "@/components/assistant/AssistantProvider";
 import { useHiddenKeys } from "@/components/visibility/VisibilityProvider";
 
 /**
@@ -23,6 +24,7 @@ export function MainFrame({ children }: { children: ReactNode }) {
   // Visibilidad por persona: si el módulo (o la pestaña del CRM) está oculto
   // para este usuario, tampoco se puede entrar escribiendo la URL.
   const hidden = useHiddenKeys();
+  const hasBubble = useAssistant() !== null;
   const blocked = !!pathname && keysForPath(pathname).some((k) => hidden.has(k));
   if (blocked) {
     return (
@@ -41,7 +43,7 @@ export function MainFrame({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div data-scroll-container className={cn("min-h-0 flex-1 overflow-y-auto", !isMessenger && "p-4 md:p-6")}>
+    <div data-scroll-container className={cn("min-h-0 flex-1 overflow-y-auto", !isMessenger && "p-4 md:p-6", !isMessenger && hasBubble && "pb-24 md:pb-24")}>
       {children}
     </div>
   );
