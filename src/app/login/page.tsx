@@ -7,6 +7,8 @@ import { Starfield } from "@/components/brand/Starfield";
 import { KosmoTextMark } from "@/components/brand/KosmoLogo";
 import { HolographicSphere } from "@/components/brand/HolographicSphere";
 import { loginAction } from "./actions";
+import { TwoFactorStep } from "./TwoFactorStep";
+import type { TwoFactorSetup } from "@/lib/twoFactor";
 
 // Cuánto se queda visible el "Bienvenido {nombre}" antes de navegar — dale
 // tiempo al usuario a leerlo pero sin sentirse una espera de verdad.
@@ -14,7 +16,7 @@ const WELCOME_DURATION_MS = 1500;
 
 export default function LoginPage() {
   const router = useRouter();
-  const [step, setStep] = useState<"email" | "password" | "welcome">("email");
+  const [step, setStep] = useState<"email" | "password" | "code" | "welcome">("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +25,7 @@ export default function LoginPage() {
     null
   );
   const [redirectTo, setRedirectTo] = useState<string | null>(null);
+  const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
 
   function handleEmailSubmit(e: FormEvent) {
     e.preventDefault();
@@ -41,13 +44,10 @@ export default function LoginPage() {
       setPending(false);
       return;
     }
-    // Login correcto — la sesión ya quedó creada server-side. En vez de que
-    // la acción redirija de una vez, mostramos primero la pantalla de
-    // bienvenida (esfera al centro + nombre) y navegamos nosotros al
-    // terminar, ver el useEffect de abajo.
-    setWelcomeUser({ firstName: result.firstName, lastName: result.lastName });
-    setRedirectTo(result.redirectTo);
-    setStep("welcome");
+    setPending(false);
+    setPassword("");
+    setSetup(result.setup);
+    setStep("code");
   }
 
   useEffect(() => {
@@ -111,14 +111,29 @@ export default function LoginPage() {
             {/* Tarjeta traslúcida con el formulario, en dos pasos */}
             <div className="w-full">
           <div className="rounded-2xl border border-white/15 bg-white/[0.07] p-6 shadow-[0_8px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl">
-            <div className="mb-5">
+            {step !== "code" && <div className="mb-5">
               <h1 className="text-lg font-semibold text-white">Bienvenido</h1>
               {step === "password" && (
                 <p className="text-sm text-white/60">Ingresa tu contraseña para continuar</p>
               )}
-            </div>
+            </div>}
 
-            {step === "email" ? (
+            {step === "code" ? (
+              <TwoFactorStep
+                initialSetup={setup}
+                onRestart={() => {
+                  setError(null);
+                  setStep("email");
+                }}
+                onDone={(result) => {
+                  // La sesión ya quedó creada en el servidor. Primero se muestra la
+                  // bienvenida y luego se navega, ver el useEffect de arriba.
+                  setWelcomeUser({ firstName: result.firstName, lastName: result.lastName });
+                  setRedirectTo(result.redirectTo);
+                  setStep("welcome");
+                }}
+              />
+            ) : step === "email" ? (
               <form className="space-y-4" onSubmit={handleEmailSubmit}>
                 <label className="block">
                   <span className="mb-1.5 block text-xs font-medium text-white/70">

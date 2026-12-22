@@ -41,6 +41,11 @@ model User {
   // Obliga a cambiar la contraseña en el próximo login — se activa al crear
   // el usuario con contraseña temporal o al restablecerla desde Configuración.
   mustChangePassword   Boolean  @default(true)
+  // Verificación en dos pasos (src/lib/twoFactor.ts). Sin clave = se configura
+  // en el próximo login. La clave va cifrada; los códigos de respaldo, en hash.
+  totpSecret           String?
+  totpLastStep         Int?     // último código usado: no se acepta dos veces
+  recoveryCodeHashes   String[] @default([])
   roleId               String
   role                 Role     @relation(fields: [roleId], references: [id])
   agentId              String?  @unique

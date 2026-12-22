@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Copy, KeyRound, Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { Check, Copy, KeyRound, Smartphone, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
@@ -16,6 +16,7 @@ import {
   updateUserAction,
   setUserStatusAction,
   resetPasswordAction,
+  resetTwoFactorAction,
   deleteUserAction,
 } from "@/app/(app)/settings/users-actions";
 
@@ -55,7 +56,7 @@ export function UsersPanel({
   const [saving, setSaving] = useState(false);
 
   const [confirming, setConfirming] = useState<
-    { type: "deactivate" | "delete"; user: UserRow } | null
+    { type: "deactivate" | "delete" | "twoFactor"; user: UserRow } | null
   >(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
@@ -134,7 +135,9 @@ export function UsersPanel({
     const result =
       confirming.type === "deactivate"
         ? await setUserStatusAction(confirming.user.id, "INACTIVE")
-        : await deleteUserAction(confirming.user.id);
+        : confirming.type === "twoFactor"
+          ? await resetTwoFactorAction(confirming.user.id)
+          : await deleteUserAction(confirming.user.id);
     setConfirmBusy(false);
 
     if (!result.ok) {
@@ -212,6 +215,14 @@ export function UsersPanel({
                       className="rounded-md p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
                     >
                       <KeyRound className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Restablecer verificación en dos pasos"
+                      onClick={() => setConfirming({ type: "twoFactor", user })}
+                      className="rounded-md p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)]"
+                    >
+                      <Smartphone className="h-4 w-4" />
                     </button>
                     {user.status === "ACTIVE" ? (
                       <button
@@ -350,7 +361,13 @@ export function UsersPanel({
           setConfirming(null);
           setConfirmError(null);
         }}
-        title={confirming?.type === "delete" ? "Eliminar usuario" : "Desactivar usuario"}
+        title={
+          confirming?.type === "delete"
+            ? "Eliminar usuario"
+            : confirming?.type === "twoFactor"
+              ? "Restablecer verificación en dos pasos"
+              : "Desactivar usuario"
+        }
       >
         {confirming && (
           <div className="space-y-4">
@@ -359,6 +376,11 @@ export function UsersPanel({
                 <>
                   ¿Eliminar a <span className="font-medium">{confirming.user.firstName} {confirming.user.lastName}</span> permanentemente?
                   Si tiene historial en el sistema (leads, ventas, auditoría), no se podrá eliminar. Desactívalo en su lugar.
+                </>
+              ) : confirming.type === "twoFactor" ? (
+                <>
+                  ¿Quitar el autenticador de <span className="font-medium">{confirming.user.firstName} {confirming.user.lastName}</span>?
+                  Se cierra su sesión y configurará un teléfono nuevo en su próximo ingreso. Confirma antes que la petición es suya.
                 </>
               ) : (
                 <>
@@ -377,7 +399,7 @@ export function UsersPanel({
                 Cancelar
               </Button>
               <Button variant="danger" size="sm" onClick={handleConfirm} disabled={confirmBusy}>
-                {confirmBusy ? "Procesando..." : confirming.type === "delete" ? "Eliminar" : "Desactivar"}
+                {confirmBusy ? "Procesando..." : confirming.type === "delete" ? "Eliminar" : confirming.type === "twoFactor" ? "Restablecer" : "Desactivar"}
               </Button>
             </div>
           </div>

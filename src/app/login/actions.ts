@@ -5,10 +5,17 @@ import { prisma } from "@/lib/db";
 import { createSession, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { parseInternalAddress } from "@/lib/mail/config";
 import { checkLoginRateLimit, recordFailedLoginAttempt, resetLoginRateLimit } from "@/lib/loginRateLimit";
+import { beginTwoFactor, checkTwoFactor, clearPendingLogin, readPendingLogin, type TwoFactorSetup } from "@/lib/twoFactor";
 
 export type LoginResult =
   | { ok: false; error: string }
-  | { ok: true; firstName: string; lastName: string; redirectTo: string };
+  /** Contraseña correcta; falta el código. `setup` si es la primera vez. */
+  | { ok: true; setup: TwoFactorSetup | null };
+
+export type VerifyResult =
+  | { ok: false; error: string }
+  | { ok: true; step: "setup"; setup: TwoFactorSetup }
+  | { ok: true; step: "done"; firstName: string; lastName: string; redirectTo: string; recoveryCodes?: string[] };
 
 /**
  * Acepta como identificador de login TANTO el correo real (User.email, lo de
@@ -50,6 +57,16 @@ async function clientIp(): Promise<string> {
   return h.get("x-real-ip") ?? "local";
 }
 
+function rateLimitError(ip: string, identifier: string): { ok: false; error: string } | null {
+  const rateLimit = checkLoginRateLimit(ip, identifier);
+  if (rateLimit.allowed) return null;
+  const minutes = Math.ceil((rateLimit.retryAfterSeconds ?? 0) / 60);
+  return {
+    ok: false,
+    error: `Demasiados intentos. Espera ${minutes} ${minutes === 1 ? "minuto" : "minutos"} antes de volver a intentarlo.`,
+  };
+}
+
 export async function loginAction(email: string, password: string): Promise<LoginResult> {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !password) {
@@ -57,14 +74,8 @@ export async function loginAction(email: string, password: string): Promise<Logi
   }
 
   const ip = await clientIp();
-  const rateLimit = checkLoginRateLimit(ip, normalizedEmail);
-  if (!rateLimit.allowed) {
-    const minutes = Math.ceil((rateLimit.retryAfterSeconds ?? 0) / 60);
-    return {
-      ok: false,
-      error: `Demasiados intentos. Espera ${minutes} ${minutes === 1 ? "minuto" : "minutos"} antes de volver a intentarlo.`,
-    };
-  }
+  const blocked = rateLimitError(ip, normalizedEmail);
+  if (blocked) return blocked;
 
   const user = await resolveLoginUser(normalizedEmail);
 
@@ -82,7 +93,30 @@ export async function loginAction(email: string, password: string): Promise<Logi
   }
 
   resetLoginRateLimit(ip, normalizedEmail);
+  return { ok: true, setup: await beginTwoFactor(user) };
+}
 
+/** Segundo paso: código del autenticador o código de respaldo. */
+export async function verifyCodeAction(code: string): Promise<VerifyResult> {
+  const login = await readPendingLogin();
+  if (!login) return { ok: false, error: "Pasó demasiado tiempo. Vuelve a empezar con tu contraseña." };
+  const { user } = login;
+
+  // Se limita por usuario y no por IP: la IP viene de un header que se puede falsear.
+  const bucket = `2fa:${user.id}`;
+  const blocked = rateLimitError(bucket, "code");
+  if (blocked) return blocked;
+
+  // Se cuenta antes de comprobar, para que varias peticiones a la vez no se salten el límite.
+  recordFailedLoginAttempt(bucket, "code");
+  const result = await checkTwoFactor(login, String(code).slice(0, 40));
+  if (result.status === "invalid") {
+    return { ok: false, error: "Código incorrecto o ya usado. Espera al siguiente e intenta de nuevo." };
+  }
+  resetLoginRateLimit(bucket, "code");
+  if (result.status === "setup") return { ok: true, step: "setup", setup: result.setup };
+
+  await clearPendingLogin();
   const userAgent = (await headers()).get("user-agent") ?? undefined;
   const token = await createSession(user.id, userAgent);
   await setSessionCookie(token);
@@ -94,6 +128,8 @@ export async function loginAction(email: string, password: string): Promise<Logi
   // así que la ruta de destino ya la va a ver autenticada cuando llegue.
   return {
     ok: true,
+    step: "done",
+    recoveryCodes: result.recoveryCodes,
     firstName: user.firstName,
     lastName: user.lastName,
     redirectTo: user.mustChangePassword ? "/change-password" : "/dashboard",
